@@ -2,10 +2,10 @@
 
 Documentación técnica de ingeniería inversa de House (2008), versión original 1.01, recuperado mediante Vineflower y adaptado a Java SE 17/21 en `PortDrHousePCByLoko`.
 
-**Fecha de referencia:** 28 de noviembre de 2026.  
-**Fuente principal:** `java(20261128-035013).zip`, `java/GameEngine.java` (8751 líneas).  
-**Alcance:** tres primeras rondas de desofuscación, arquitectura recuperada, estados principales, subestados de introducción y menús, carga y transiciones observadas.  
-**Verificación:** inspección estática del código y compilación de 15 archivos Java mediante JDK 21.0.12.1 con `--release 17` y `--release 21`. Ambos objetivos compilan; advertencias de operaciones genéricas no verificadas. No se realizaron pruebas de ejecución en esta revisión.
+**Fecha de referencia:** 8 de diciembre de 2026.  
+**Fuente principal:** `java(20261208-202433).zip`, `java/GameEngine.java` (8741 líneas).  
+**Alcance:** cuatro rondas de desofuscación, arquitectura recuperada, estados principales, subestados de introducción y menús, carga y transiciones observadas.  
+**Verificación:** revisión documental y contraste estático con `java(20261208-202433).zip`. No se realizó una nueva compilación ni se ejecutó el videojuego durante esta revisión.
 
 ## 1. Objetivo y metodología
 
@@ -94,12 +94,12 @@ public static final void updateGameState() {
     if (currentGameState != 1) {
         switch (currentGameState) {
             case 0: initializeGameEngine(); return;
-            case 2: method_306(); return;
+            case 2: updateGameplayState(); return;
             case 3: updateSplashScreens(); return;
             case 4: updateIntroState(); return;
             case 5: updateMainMenuState(); return;
-            case 6: method_298(); return;
-            case 7: method_241(); return;
+            case 6: updateMainMenuInfoDialog(); return;
+            case 7: updateLoadingTransition(); return;
             case 8: startLoadingThread(); return;
             case 9: updateLoadingState();
             case 1:
@@ -112,12 +112,12 @@ public static final void updateGameState() {
 public static final void renderGameState(Graphics graphics) {
     field_228 = graphics;
     switch (currentGameState) {
-        case 2: method_308(); break;
+        case 2: renderGameplayState(); break;
         case 3: renderSplashScreen(); break;
         case 4: renderIntroState(); break;
         case 5: renderMainMenuState(); break;
-        case 6: method_299(); break;
-        case 7: method_242(); break;
+        case 6: renderMainMenuInfoDialog(); break;
+        case 7: renderIntroBackground(); break;
         case 8: renderLoadingScreen(); break;
         case 9: renderLoadingScreen();
     }
@@ -133,12 +133,12 @@ Los fragmentos reproducen las operaciones del fuente con formato abreviado. `fie
 |---:|---|---|---|
 | 0 | `initializeGameEngine()` | — | Inicialización del motor y recursos básicos. |
 | 1 | — | — | Suspensión de la aplicación. |
-| 2 | `method_306()` | `method_308()` | Partida y modos internos, incluido menú de pausa. |
+| 2 | `updateGameplayState()` | `renderGameplayState()` | Partida y modos internos, incluido menú de pausa. |
 | 3 | `updateSplashScreens()` | `renderSplashScreen()` | Logotipos iniciales. |
 | 4 | `updateIntroState()` | `renderIntroState()` | Introducción, idioma y audio. |
 | 5 | `updateMainMenuState()` | `renderMainMenuState()` | Menú principal y sus subestados. |
-| 6 | `method_298()` | `method_299()` | Pantalla de diálogo informativo; texto exacto pendiente. |
-| 7 | `method_241()` | `method_242()` | Transición animada antes de cargar. |
+| 6 | `updateMainMenuInfoDialog()` | `renderMainMenuInfoDialog()` | Pantalla de diálogo informativo; texto exacto pendiente. |
+| 7 | `updateLoadingTransition()` | `renderIntroBackground()` | Transición animada antes de cargar. |
 | 8 | `startLoadingThread()` | `renderLoadingScreen()` | Preparación/lanzamiento del hilo de carga. |
 | 9 | `updateLoadingState()` | `renderLoadingScreen()` | Espera a que termine el hilo de carga. |
 
@@ -157,9 +157,9 @@ stateDiagram-v2
     S0 --> S3: initializeSplashScreens
     S3 --> S4: último logotipo
     S4 --> S5: method_277 y enterMainMenu
-    S5 --> S6: method_297
+    S5 --> S6: initializeMainMenuInfoDialog
     S6 --> S5: respuesta al diálogo
-    S5 --> S7: method_240
+    S5 --> S7: initializeLoadingTransition
     S7 --> S8: prepareLoading(0)
     S8 --> S9: startLoadingThread
     S9 --> S2: termina el hilo y destino 2
@@ -177,10 +177,10 @@ La suspensión transversal se describe por separado porque puede conservar cualq
 | 0 | 3 | `initializeGameEngine()` → `initializeSplashScreens()` | Inicializa dimensiones, preferencias, recursos y capacidad de volumen; carga primer logotipo. |
 | 3 | 4 | `updateSplashScreens()` al agotar imágenes | Libera referencia de imagen anterior e inicializa introducción. |
 | 4 | 5 | `updateIntroState()`, subestado 3, `field_238 <= 0` | `method_277()` → `enterMainMenu()`. |
-| 5 | 6 | `method_297`, acciones 4/5 de `method_293` | Configura diálogo informativo. |
-| 6 | 5 | `method_298`, respuesta >= 0 | Reconstruye menú informativo y restaura índice seleccionado. |
-| 5 | 7 | `method_240`, acción de inicio/continuación o reinicio confirmado | Prepara desplazamientos y transición visual. |
-| 7 | 8 | `method_241`, imagen desplazada y elementos en destino | `prepareLoading(0)`: detiene sonido y prepara pantalla de carga. |
+| 5 | 6 | `initializeMainMenuInfoDialog`, acciones 4/5 de `method_293` | Configura diálogo informativo. |
+| 6 | 5 | `updateMainMenuInfoDialog`, respuesta >= 0 | Reconstruye menú informativo y restaura índice seleccionado. |
+| 5 | 7 | `initializeLoadingTransition`, acción de inicio/continuación o reinicio confirmado | Prepara desplazamientos y transición visual. |
+| 7 | 8 | `updateLoadingTransition`, imagen desplazada y elementos en destino | `prepareLoading(0)`: detiene sonido y prepara pantalla de carga. |
 | 8 | 9 | `startLoadingThread()` | Inicia hilo de prioridad 1. |
 | 9 | 2 (destino normal) | `updateLoadingState()`, hilo terminado | Libera referencia del hilo, solicita música 1 y usa `gameStateAfterLoading`. |
 | 2 | 5 | `method_342()` | Libera contexto de partida, reconstruye menú y reproduce música 0. |
@@ -201,11 +201,11 @@ Atributo `introState` (antes `field_237`). Métodos `initializeIntro`, `updateIn
 
 | Subestado | Actualización | Renderizado |
 |---:|---|---|
-| 0 | Espera de 16 ticks iniciales o pulsación; avanza a 1. | `method_242()` |
-| 1 | Comprueba idiomas disponibles y preferencia guardada; abre selector 4 o prepara diálogo de sonido 2. | `method_242()` |
+| 0 | Espera de 16 ticks iniciales o pulsación; avanza a 1. | `renderIntroBackground()` |
+| 1 | Comprueba idiomas disponibles y preferencia guardada; abre selector 4 o prepara diálogo de sonido 2. | `renderIntroBackground()` |
 | 2 | Respuesta 0: habilita audio, restablece 66 si guardado era 0, aplica volumen si soportado y reproduce pista 0. Respuesta 1: deshabilita y guarda 0. Ambas avanzan a 3. | `method_270()` |
-| 3 | Reduce `field_238` hasta cero; pulsación nueva puede saltar la animación; al llegar a cero entra al menú. | `method_242()` |
-| 4 | `method_261()` procesa navegación; acciones 32 + índice seleccionan idioma, cargan textos y abren diálogo de sonido. | `method_242()` y `method_262()` |
+| 3 | Reduce `field_238` hasta cero; pulsación nueva puede saltar la animación; al llegar a cero entra al menú. | `renderIntroBackground()` |
+| 4 | `method_261()` procesa navegación; acciones 32 + índice seleccionan idioma, cargan textos y abren diálogo de sonido. | `renderIntroBackground()` y `method_262()` |
 
 ```mermaid
 stateDiagram-v2
@@ -230,7 +230,7 @@ Atributo `mainMenuState`, antes `field_290`. `enterMainMenu()` llama a `method_2
 |---:|---|---|
 | 0 | `method_261()` procesa menú. | `renderIntroState()` y `method_262()`. |
 | 1 | Respuesta 0: detener audio y bucle; 1: volver a 0. | Diálogo (`method_270`). |
-| 2 | Respuesta 0: `field_71[4] = 0`, `method_240()`; 1: volver a 0. | Diálogo. |
+| 2 | Respuesta 0: `field_71[4] = 0`, `initializeLoadingTransition()`; 1: volver a 0. | Diálogo. |
 | 3 | Asigna 2. | Fondo de introducción y diálogo por caída de caso. |
 | 4 | Sin acción específica. | Sin acción específica. |
 | 5 | Respuesta 0: detiene audio y retorna sin cambiar subestado; 1: asigna 0. | Diálogo. |
@@ -318,7 +318,7 @@ stateDiagram-v2
     P4 --> P3: restauración mediante method_332
 ```
 
-`renderPauseMenuState()` dibuja el menú en 0 y el diálogo en 1–4. `method_308()` dibuja además el fondo de gameplay y `method_330()` durante la pausa, excepto en los subestados 2 y 4, donde omite esa rama y dibuja el diálogo.
+`renderPauseMenuState()` dibuja el menú en 0 y el diálogo en 1–4. `renderGameplayState()` dibuja además el fondo de gameplay y `method_330()` durante la pausa, excepto en los subestados 2 y 4, donde omite esa rama y dibuja el diálogo.
 
 La pausa se mantiene en `currentGameState = 2`. No equivale al estado principal 1. El código puede abrir el menú de pausa antes de suspender la aplicación; al restaurar el estado 2 no necesariamente se reanuda inmediatamente la partida normal.
 
@@ -326,28 +326,105 @@ La pausa se mantiene en `currentGameState = 2`. No equivale al estado principal 
 
 ## 10. Estado 6: diálogo informativo
 
-`method_297(int var0, int var1)` reinicia elementos del menú, configura un rango de textos y un diálogo mediante `method_267(0, ..., 4)`, y establece `currentGameState = 6`. Las acciones 4 y 5 lo invocan con rangos (30,48) y (48,55).
+`initializeMainMenuInfoDialog(int startTextId, int endTextId)` reinicia elementos del menú, configura un rango de textos y un diálogo mediante `method_267(0, ..., 4)`, y establece `currentGameState = 6`. Las acciones 4 y 5 lo invocan con rangos (30,48) y (48,55).
 
-`method_298()` espera una respuesta no negativa, conserva el índice devuelto por `method_264()`, reconstruye el menú mediante `method_285()`, restaura `field_261`, refresca mediante `method_259()` y vuelve a 5. `method_299()` dibuja el diálogo. El contenido literal de ambos textos no se ha verificado en esta revisión; no se asignan nombres de negocio definitivos.
+`updateMainMenuInfoDialog()` espera una respuesta no negativa, conserva el índice devuelto por `method_264()`, reconstruye el menú mediante `method_285()`, restaura `field_261`, refresca mediante `method_259()` y vuelve a 5. `renderMainMenuInfoDialog()` dibuja el diálogo. El contenido literal de ambos textos no se ha verificado en esta revisión; no se asignan nombres de negocio definitivos.
+
+### 10.1. Implementación actual
+
+```java
+   private static void initializeMainMenuInfoDialog(int startTextId, int endTextId) {
+      method_243();
+      method_265(startTextId, endTextId);
+      int imageHeight = field_236.getHeight();
+      method_267(0, imageHeight + 20, field_223 - imageHeight - 40, 4);
+      currentGameState = 6;
+   }
+```
+
+```java
+   private static void updateMainMenuInfoDialog() {
+      if (method_269() >= 0) {
+         int previousMenuIndex = method_264();
+         method_285();
+         field_261 = previousMenuIndex;
+         method_259();
+         currentGameState = 5;
+      }
+   }
+```
+
+```java
+   private static void renderMainMenuInfoDialog() {
+      method_270();
+   }
+```
+
+Los rangos de texto están confirmados por las llamadas; su contenido literal sigue sin verificar.
 
 ## 11. Estado 7: transición animada hacia la carga
 
-`method_240()` establece `field_244 = 0`, desplaza los objetivos `field_252` de los elementos del menú a la derecha de la pantalla y cambia el estado principal a 7.
+`initializeLoadingTransition()` establece `transitionSlideSpeed = 0`, desplaza los objetivos `field_252` de los elementos del menú a la derecha de la pantalla y cambia el estado principal a 7.
 
-`method_241()` llama a `method_249()`, comprueba que cada posición `field_247` coincida con su objetivo `field_252`, y desplaza `field_238` progresivamente hacia la izquierda, incrementando `field_244`. Solo llama a `prepareLoading(0)` cuando la imagen ha salido y todos los elementos han llegado a sus destinos.
+`updateLoadingTransition()` llama a `method_249()`, comprueba que cada posición `field_247` coincida con su objetivo `field_252`, y desplaza `field_238` progresivamente hacia la izquierda, incrementando `transitionSlideSpeed`. Solo llama a `prepareLoading(0)` cuando la imagen ha salido y todos los elementos han llegado a sus destinos.
 
-`method_242()` rellena el fondo con color 65793 y dibuja `field_235` y `field_236`. Se reutiliza en la introducción; no es exclusivo del estado 7. Por ello no conviene asignarle un nombre que lo limite a la carga sin estudiar todos sus usos.
+`renderIntroBackground()` rellena el fondo con color 65793 y dibuja `field_235` y `field_236`. Se reutiliza en la introducción; no es exclusivo del estado 7. Por ello se eligió el nombre compartido `renderIntroBackground`.
 
 ```mermaid
 flowchart TD
-    A[method_240] --> B[Estado 7]
-    B --> C[method_241 actualiza posiciones]
+    A[initializeLoadingTransition] --> B[Estado 7]
+    B --> C[updateLoadingTransition actualiza posiciones]
     C --> D{Imagen fuera de pantalla y elementos en destino}
     D -->|No| B
     D -->|Sí| E[prepareLoading 0]
     E --> F[Estado 8]
-    B -. Render .-> G[method_242]
+    B -. Render .-> G[renderIntroBackground]
 ```
+
+### 11.1. Implementación actual
+
+```java
+   private static void initializeLoadingTransition() {
+      transitionSlideSpeed = 0;
+
+      for (int itemIndex = 0; itemIndex < field_245; itemIndex++) {
+         field_252[itemIndex] = field_222 + (field_222 >> 1);
+      }
+
+      currentGameState = 7;
+   }
+```
+
+```java
+   private static void updateLoadingTransition() {
+      method_249();
+      boolean allItemsAtTarget = true;
+
+      for (int itemIndex = 0; itemIndex < field_245; itemIndex++) {
+         allItemsAtTarget = allItemsAtTarget && field_247[itemIndex] == field_252[itemIndex];
+      }
+
+      if (field_238 + (field_235.getWidth() >> 1) >= 0) {
+         transitionSlideSpeed++;
+         field_238 = field_238 - transitionSlideSpeed;
+      } else {
+         if (allItemsAtTarget) {
+            prepareLoading(0);
+         }
+      }
+   }
+```
+
+```java
+   private static void renderIntroBackground() {
+      field_228.setColor(65793);
+      field_228.fillRect(0, 0, field_222, field_223);
+      field_228.drawImage(field_235, field_238, field_240, 17);
+      field_228.drawImage(field_236, field_222 >> 1, field_241, 17);
+   }
+```
+
+La velocidad es un incremento por actualización, no una magnitud por segundo. La salida de la imagen se comprueba antes de desplazarla en ese ciclo.
 
 ## 12. Carga asíncrona (estados 8 y 9)
 
@@ -431,7 +508,7 @@ sequenceDiagram
     Note over G: Solo si estado guardado distinto de 1
     G->>G: restaurar estado y reiniciar valor guardado a 1
     G->>A: handleAudioVisibilityChange(true)
-    Note over G: Si estado 2, method_307
+    Note over G: Si estado 2, restoreGameplayContext
 ```
 
 La cola `field_48` utiliza códigos 1 (ocultar) y 2 (mostrar), que no son los mismos códigos que recibe `handleGameVisibilityChange`: 0 indica ocultación y cualquier otro valor entra en la rama de restauración. Tampoco deben confundirse con los IDs de estados principales.
@@ -442,7 +519,7 @@ El adaptador `Display.java` de esta versión registra cierre y apertura de venta
 
 ## 14. Gameplay: investigación parcial del estado 2
 
-`method_306()` y `method_308()` son los despachadores lógico y gráfico del estado principal 2. Sus nombres aún no se han cambiado. La partida contiene varias modalidades controladas mediante flags, índices y condiciones; no todas son necesariamente máquinas de estados independientes.
+`updateGameplayState()` y `renderGameplayState()` son los despachadores lógico y gráfico del estado principal 2. Sus nombres se completaron en la cuarta ronda. La partida contiene varias modalidades controladas mediante flags, índices y condiciones; no todas son necesariamente máquinas de estados independientes.
 
 | Condición o rama | Operación observada en actualización |
 |---|---|
@@ -463,7 +540,147 @@ El adaptador `Display.java` de esta versión registra cierre y apertura de venta
 
 Esta tabla es un resumen de ramas, no un reemplazo del método ni una descripción exhaustiva de sus condiciones booleanas. El orden y los retornos anticipados son importantes. No se deben convertir estos flags en un único enum sin comprobar exclusividad y combinaciones válidas.
 
-`method_307()` adapta el contexto al recuperar visibilidad: llama a `method_332()` si está en pausa, a `method_357()` si `field_347 >= 0` y a `method_369()` en el contexto de `field_365 || field_366`. `method_308()` decide entre renderizado de mapa, minijuegos, diálogos y transición según los flags activos.
+`restoreGameplayContext()` adapta el contexto al recuperar visibilidad: llama a `method_332()` si está en pausa, a `method_357()` si `field_347 >= 0` y a `method_369()` en el contexto de `field_365 || field_366`. `renderGameplayState()` decide entre renderizado de mapa, minijuegos, diálogos y transición según los flags activos.
+
+### 14.1. Despachadores actuales
+
+```java
+   private static void updateGameplayState() {
+      if (pauseMenuActive) {
+         updatePauseMenuState();
+      } else if (!isKeyJustPressed(131072) && (field_347 >= 0 && (field_347 < 0 || field_348 == 4) || !isKeyJustPressed(262144))) {
+         if (method_328()) {
+            method_329();
+         } else {
+            if (field_378) {
+               field_378 = false;
+               if (field_377 < 0) {
+                  if (field_335 >= 0) {
+                     method_211(field_335);
+                     return;
+                  }
+               } else if (field_334 >= 0) {
+                  method_211(field_334);
+                  return;
+               }
+            }
+
+            if (field_390) {
+               method_395();
+            }
+
+            method_175();
+            method_392();
+            method_389();
+            if (field_304 >= 0) {
+               method_324();
+            } else if (field_341) {
+               method_355();
+            } else {
+               if (field_347 >= 0) {
+                  method_360();
+                  if (field_390) {
+                     return;
+                  }
+
+                  if (field_347 >= 0) {
+                     return;
+                  }
+               }
+
+               if (field_365 || field_366) {
+                  method_370();
+               } else if (field_390) {
+                  method_396();
+               } else if (field_407) {
+                  method_402();
+               } else if (field_299 > 0) {
+                  method_309();
+               } else if (method_188()) {
+                  method_187();
+               } else {
+                  if (isAudioEnabled() && getCurrentAudioId() != 1) {
+                     playAudio(1, true);
+                  }
+
+                  if (method_190(0) > 0) {
+                     method_191(0, 0);
+                     method_379();
+                     if (method_190(3) > 0) {
+                        method_326();
+                        method_388(false);
+                     }
+                  } else {
+                     if (method_116(field_338)) {
+                        method_352();
+                     }
+                  }
+               }
+            }
+         }
+      } else {
+         openPauseMenu();
+      }
+   }
+```
+
+```java
+   private static void restoreGameplayContext() {
+      if (pauseMenuActive) {
+         method_332();
+      } else if (field_347 >= 0) {
+         method_357();
+      } else {
+         if (field_365 || field_366) {
+            method_369();
+         }
+      }
+   }
+```
+
+```java
+   private static void renderGameplayState() {
+      if (pauseMenuActive) {
+         if (pauseMenuState != 4 && pauseMenuState != 2) {
+            if (field_390) {
+               method_399();
+            } else if (field_407) {
+               method_407();
+            } else {
+               method_106(field_228);
+            }
+
+            method_330();
+         }
+
+         renderPauseMenuState();
+      } else {
+         if (field_347 >= 0) {
+            field_228.setClip(0, 0, field_222, field_223 - field_358 - 20);
+         }
+
+         if (field_390) {
+            method_399();
+         } else if (field_407) {
+            method_407();
+         } else if ((field_365 || field_366) && field_372 == 0 || !field_365 && !field_366) {
+            method_106(field_228);
+         }
+
+         if (field_347 >= 0) {
+            method_362();
+         }
+
+         if (field_365 || field_366) {
+            method_372();
+         }
+
+         method_330();
+      }
+   }
+```
+
+La prioridad de las ramas no implica que todas sean mutuamente excluyentes. `method_395()` puede ejecutarse antes de las actualizaciones compartidas. Los atributos `field_348`, `field_372`, `field_347`, `field_390` y `field_407` siguen pendientes de investigación semántica.
 
 ## 15. Relación con otros subsistemas
 
@@ -489,11 +706,11 @@ Véase [audioSystemGame.md](audioSystemGame.md). El control de volumen efectivo 
 
 `field_228` contiene el contexto gráfico asignado por `renderGameState()`. Algunos estados intermedios existen para dibujar fondos antes del diálogo; `field_276` interviene en las actualizaciones de partes de este. Las transiciones circulares usan `field_305` como incremento angular y `field_306` como ángulo: `method_328()` comprueba el intervalo abierto (0,360), `method_329()` actualiza y limita, y `method_330()` dibuja el arco. Estos identificadores permanecen ofuscados.
 
-## 16. Inventario completo de renombramientos (40 identificadores)
+## 16. Inventario completo de renombramientos (57 identificadores)
 
-Inventario acordado de las rondas 1–3. Incluye los dos nombres provisionales de respuestas de diálogos. No incluye el audio, los logotipos desofuscados anteriormente ni los identificadores todavía pendientes.
+Inventario acordado de las rondas 1–4. Incluye los dos nombres provisionales de respuestas de diálogos. No incluye el audio, los logotipos desofuscados anteriormente ni los identificadores todavía pendientes.
 
-### 16.1. Atributos (9)
+### 16.1. Atributos (10)
 
 | Original | Actual | Función |
 |---|---|---|
@@ -506,8 +723,9 @@ Inventario acordado de las rondas 1–3. Incluye los dos nombres provisionales d
 | `field_290` | `mainMenuState` | Subestado del menú principal. |
 | `field_321` | `pauseMenuActive` | Flag de pausa. |
 | `field_322` | `pauseMenuState` | Subestado del menú de pausa. |
+| `field_244` | `transitionSlideSpeed` | Incremento del desplazamiento horizontal por actualización. |
 
-### 16.2. Métodos (22)
+### 16.2. Métodos (31)
 
 | Original | Actual |
 |---|---|
@@ -533,8 +751,17 @@ Inventario acordado de las rondas 1–3. Incluye los dos nombres provisionales d
 | `method_331` | `openPauseMenu` |
 | `method_339` | `updatePauseMenuState` |
 | `method_340` | `renderPauseMenuState` |
+| `method_240` | `initializeLoadingTransition` |
+| `method_241` | `updateLoadingTransition` |
+| `method_242` | `renderIntroBackground` |
+| `method_297` | `initializeMainMenuInfoDialog` |
+| `method_298` | `updateMainMenuInfoDialog` |
+| `method_299` | `renderMainMenuInfoDialog` |
+| `method_306` | `updateGameplayState` |
+| `method_307` | `restoreGameplayContext` |
+| `method_308` | `renderGameplayState` |
 
-### 16.3. Parámetros y variables locales (9)
+### 16.3. Parámetros y variables locales (16)
 
 | Método actual | Original | Actual |
 |---|---|---|
@@ -547,15 +774,23 @@ Inventario acordado de las rondas 1–3. Incluye los dos nombres provisionales d
 | `updateMainMenuState`, caso 2 | `var2` | `restartResponse` |
 | `updateMainMenuState`, caso 5 | `var1` | `state5DialogResponse` |
 | `updateMainMenuState`, caso 6 | `var0` | `state6DialogResponse` |
+| `initializeLoadingTransition` | `var0` | `itemIndex` |
+| `updateLoadingTransition` | `var0` | `allItemsAtTarget` |
+| `updateLoadingTransition` | `var1` | `itemIndex` |
+| `initializeMainMenuInfoDialog` | `var0` | `startTextId` |
+| `initializeMainMenuInfoDialog` | `var1` | `endTextId` |
+| `initializeMainMenuInfoDialog` | `var2` | `imageHeight` |
+| `updateMainMenuInfoDialog` | `var1` | `previousMenuIndex` |
 
 | Ronda | Atributos | Métodos | Locales | Total |
 |---|---:|---:|---:|---:|
 | 1: núcleo principal | 2 | 4 | 2 | 8 |
 | 2: carga e introducción | 4 | 11 | 1 | 16 |
 | 3: menú principal y pausa | 3 | 7 | 6 | 16 |
-| **Total** | **9** | **22** | **9** | **40** |
+| 4: transiciones, información y gameplay | 1 | 9 | 7 | 17 |
+| **Total** | **10** | **31** | **16** | **57** |
 
-Los parámetros pendientes de la primera ronda se completaron posteriormente pero se contabilizan una sola vez. El 100 % se refiere al inventario de 40 nombres, no a toda la arquitectura del juego.
+Los parámetros pendientes de la primera ronda se completaron posteriormente pero se contabilizan una sola vez. El 100 % se refiere al inventario de 57 nombres, no a toda la arquitectura del juego.
 
 ## 17. Riesgos y límites de la investigación
 
@@ -604,39 +839,47 @@ Para registrar transiciones, preferir un commit temporal de diagnóstico o un de
 
 ## 19. Próximas rondas
 
-1. Investigar `method_240–242`, `method_297–299` y `method_306–308`; considerar todos los usos compartidos antes de proponer nombres.
+1. Extraer las diez constantes de la máquina principal (véase 19.1) después de revisar sus asignaciones, comparaciones y casos de despacho. Los métodos de los estados 2, 6 y 7 ya están renombrados.
 2. Identificar helpers de transición circular y animación de carga (`method_274–276`, `method_326–330`) y sus atributos.
 3. Completar las variables locales de introducción y pausa, incluyendo respuestas de diálogos cuando se verifiquen sus significados.
 4. Investigar modos de gameplay, scripts, diálogos y minijuegos por separado.
-5. Extraer constantes semánticas de cada dominio sin cambiar valores. Evaluar un enum únicamente tras entender todas las transiciones y consumidores.
+5. Extraer las constantes de las submáquinas y otros dominios sin cambiar valores. Evaluar un enum únicamente tras entender todas las transiciones y consumidores.
 6. Validar comportamiento con pruebas de regresión antes de modularizar el motor o ampliar la capa de compatibilidad.
+
+### 19.1. Constantes propuestas (no implementadas)
+
+```java
+private static final int STATE_INITIALIZATION = 0;
+private static final int STATE_SUSPENDED = 1;
+private static final int STATE_GAMEPLAY = 2;
+private static final int STATE_SPLASH = 3;
+private static final int STATE_INTRO = 4;
+private static final int STATE_MAIN_MENU = 5;
+private static final int STATE_MENU_INFO = 6;
+private static final int STATE_LOADING_TRANSITION = 7;
+private static final int STATE_LOADING_START = 8;
+private static final int STATE_LOADING_WAIT = 9;
+```
+
+Sustituir exclusivamente los valores del dominio de la máquina principal, incluyendo los estados guardados y de destino de carga. No reemplazar números globalmente: los IDs de audio, tareas, subestados y máscaras de entrada pertenecen a dominios diferentes. Mantener el fall-through del caso 9. Las constantes no forman parte de los 57 nombres completados.
 
 ## 20. Referencias verificables
 
-Las líneas siguientes corresponden exclusivamente a `java(20261128-035013).zip` y pueden desplazarse en nuevas versiones.
+Fuente: `java(20261208-202433).zip`, `java/GameEngine.java` (8741 líneas).
 
-| Archivo / líneas | Contenido |
+| Líneas | Contenido |
 |---|---|
-| `GameEngine.java`, 520–539 | Atributos de máquinas de estados y catálogo de logotipos. |
-| 908–1046 | Constructor, eventos, bucle, actualización, renderizado y limpieza. |
-| 5014–5016 | Inicialización de estado principal. |
-| 5096–5178 | Suspensión y despachadores principales. |
-| 5180–5231 | Inicialización y logotipos. |
-| 5233–5370 | Introducción y subestados. |
-| 5372–5407 | Transición animada y fondo compartido. |
-| 5777–5816 | Procesamiento de respuestas de diálogo. |
-| 5895–5954 | Pantalla de carga y delegación al menú. |
-| 5956–6085 | Entrada al menú, actualización, renderizado y confirmaciones. |
-| 6088–6284 | Constructores y acciones del menú. |
-| 6340–6362 | Estado principal 6. |
-| 6364–6518 | Carga asíncrona. |
-| 6521–6649 | Actualización, restauración y renderizado de gameplay. |
-| 6956–6988 | Transición circular. |
-| 6992–7009 | Apertura de pausa y restauración de diálogo. |
-| 7118–7166 | Actualización y renderizado de pausa. |
-| 7168–7253 | Retorno al menú, confirmaciones y persistencia. |
-| `java/javax/microedition/lcdui/Display.java` | Eventos de ventana implementados en el port. |
-| [audioSystemGame.md](audioSystemGame.md) | Investigación del sistema de audio. |
-| [savethegame.md](../savethegame.md) | Investigación de persistencia. |
+| 5013 | Inicialización del estado |
+| 5095–5178 | Suspensión y despacho principal |
+| 5179–5369 | Inicialización e introducción |
+| 5370–5403 | Transición animada |
+| 5952–6085 | Menú principal |
+| 6335–6356 | Diálogo informativo |
+| 6357–6512 | Carga |
+| 6513–6647 | Gameplay |
+| 6982 | Apertura de pausa |
+| 7108–7158 | Actualización y render de pausa |
 
-**Conclusión:** las tres primeras rondas han hecho explícito el núcleo de la arquitectura de estados que ya existía en el motor. Quedan transiciones, modos internos y dependencias por estudiar. El código Java no fue modificado para elaborar este documento; la compilación no sustituye la validación funcional del videojuego.
+Fuentes históricas: `java(20261128-035013).zip`, `java(20261208-200418).zip` y `java(20261208-201946).zip`. Documentación complementaria: [audioSystemGame.md](audioSystemGame.md) y [savethegame.md](../savethegame.md).
+
+**Conclusión:** los diez estados principales y todos sus handlers directos están identificados. Las cuatro rondas completan 57 nombres; las constantes y submáquinas internas siguen pendientes. En esta revisión documental se contrastaron los nombres y los métodos de la cuarta ronda con el fuente; no se realizó una nueva compilación, no se ejecutó el videojuego ni se modificó el código Java.
