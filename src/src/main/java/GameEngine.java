@@ -533,6 +533,40 @@ public class GameEngine extends GameCanvas implements Runnable {
    private static boolean pauseMenuActive;
    private static int pauseMenuState;
 
+   //Game SUB State Machine DIALOGs
+   private static int dialogueState;
+   private static int dialogSpeakerId = -1;
+   private static int activeDialogueId = -1;
+   private static int dialoguePageStartIndex;
+   private static int dialogueTextIndex;
+   private static int dialogueCursorX;
+   private static int dialogueCursorY;
+   private static int dialogueTextOriginX;
+   private static int dialogueTextOriginY;
+   private static int dialogueTextWidth;
+   private static int dialogueTextVerticalLimit;
+   private static int dialoguePanelY;
+   private static int dialoguePanelHeight;
+   private static int dialoguePortraitX;
+   private static int dialoguePortraitTargetX;
+   private static int dialogueSpeakerNameWidth;
+   private static int previousDialogueSpeakerId = -1;
+   private static Image dialoguePortraitImage;
+   private static int[] dialogueBreakCharacterIds = 
+      new int[]{0, 3, 4, 6, 7, 8, 20, 23, 91, 92, 96, 99, 101};
+
+   // Gameplay Script Choice State Machine
+   private static boolean scriptChoiceMode3Active = false;
+   private static boolean scriptChoiceMode4Active = false;
+   private static int selectedChoiceIndex;
+   private static int choiceTextOriginX;
+   private static int choiceTextWidth;
+   private static int choicePanelY;
+   private static int choicePanelHeight;
+   private static int scriptChoiceState;
+   private static int visibleChoiceCount;
+   private static int firstVisibleChoiceIndex;
+
    // $VF: renamed from: e javax.microedition.lcdui.Graphics
    private static Graphics field_228;
    //INTRO IMGs
@@ -727,64 +761,6 @@ public class GameEngine extends GameCanvas implements Runnable {
    private static int field_344;
    // $VF: renamed from: M int[]
    private static int[] field_345 = new int[16];
-   // $VF: renamed from: cH int
-   private static int field_346 = -1;
-   // $VF: renamed from: cI int
-   private static int field_347 = -1;
-   // $VF: renamed from: cJ int
-   private static int field_348;
-   // $VF: renamed from: cK int
-   private static int field_349;
-   // $VF: renamed from: cL int
-   private static int field_350;
-   // $VF: renamed from: cM int
-   private static int field_351;
-   // $VF: renamed from: cN int
-   private static int field_352;
-   // $VF: renamed from: cO int
-   private static int field_353;
-   // $VF: renamed from: cP int
-   private static int field_354;
-   // $VF: renamed from: cQ int
-   private static int field_355;
-   // $VF: renamed from: cR int
-   private static int field_356;
-   // $VF: renamed from: cS int
-   private static int field_357;
-   // $VF: renamed from: cT int
-   private static int field_358;
-   // $VF: renamed from: cU int
-   private static int field_359;
-   // $VF: renamed from: cV int
-   private static int field_360;
-   // $VF: renamed from: cW int
-   private static int field_361;
-   // $VF: renamed from: cX int
-   private static int field_362 = -1;
-   // $VF: renamed from: f javax.microedition.lcdui.Image
-   private static Image field_363;
-   // $VF: renamed from: N int[]
-   private static int[] field_364 = new int[]{0, 3, 4, 6, 7, 8, 20, 23, 91, 92, 96, 99, 101};
-   // $VF: renamed from: t boolean
-   private static boolean field_365 = false;
-   // $VF: renamed from: u boolean
-   private static boolean field_366 = false;
-   // $VF: renamed from: cY int
-   private static int field_367;
-   // $VF: renamed from: cZ int
-   private static int field_368;
-   // $VF: renamed from: da int
-   private static int field_369;
-   // $VF: renamed from: db int
-   private static int field_370;
-   // $VF: renamed from: dc int
-   private static int field_371;
-   // $VF: renamed from: dd int
-   private static int field_372;
-   // $VF: renamed from: de int
-   private static int field_373;
-   // $VF: renamed from: df int
-   private static int field_374;
    // $VF: renamed from: dg int
    private static int field_375;
    // $VF: renamed from: dh int
@@ -4375,7 +4351,7 @@ public class GameEngine extends GameCanvas implements Runnable {
       }
 
       method_191(1, field_87);
-      field_362 = -1;
+      previousDialogueSpeakerId = -1;
    }
 
    // $VF: renamed from: w (int) void
@@ -4407,11 +4383,11 @@ public class GameEngine extends GameCanvas implements Runnable {
             switch (method_217(field_189++)) {
                case -10:
                   method_201("bW");
-                  method_356(field_193[0], field_193[1]);
+                  initializeDialogue(field_193[0], field_193[1]);
                   return;
                case -9:
                   if (method_200()) {
-                     field_362 = -1;
+                     previousDialogueSpeakerId = -1;
                      field_189 = -1;
                      method_213();
                      return;
@@ -4481,15 +4457,15 @@ public class GameEngine extends GameCanvas implements Runnable {
                   break;
                case 3:
                   method_203();
-                  method_367();
-                  field_362 = -1;
+                  openScriptChoiceMode3();
+                  previousDialogueSpeakerId = -1;
                   field_189 = -1;
                   return;
                case 4:
                   method_201("B.B");
                   method_204();
-                  method_366();
-                  field_362 = -1;
+                  openScriptChoiceMode4();
+                  previousDialogueSpeakerId = -1;
                   field_189 = -1;
                   return;
                case 5:
@@ -4529,7 +4505,7 @@ public class GameEngine extends GameCanvas implements Runnable {
                case 15:
                   method_201("W.W");
                   int var1 = method_92(0, field_192 - 1);
-                  method_356(0, field_193[var1]);
+                  initializeDialogue(0, field_193[var1]);
                   return;
                case 16:
                   method_201("BB.B");
@@ -6232,10 +6208,10 @@ public class GameEngine extends GameCanvas implements Runnable {
             break;
          case 10:
             pauseMenuActive = false;
-            if (field_347 >= 0) {
-               method_357();
-            } else if (field_365 || field_366) {
-               method_369();
+            if (activeDialogueId >= 0) {
+               restoreDialogueState();
+            } else if (scriptChoiceMode3Active || scriptChoiceMode4Active) {
+               restoreScriptChoiceState();
             } else if (!method_188() && !method_328() && field_304 <= 0 && method_190(0) <= 0 && method_116(field_338) && field_335 >= 0) {
                method_211(field_335);
             }
@@ -6485,11 +6461,11 @@ public class GameEngine extends GameCanvas implements Runnable {
 
                   field_376 = 3;
                   field_377 = -1;
-                  field_347 = -1;
-                  field_366 = false;
-                  field_365 = false;
+                  activeDialogueId = -1;
+                  scriptChoiceMode4Active = false;
+                  scriptChoiceMode3Active = false;
                   method_325();
-                  field_362 = -1;
+                  previousDialogueSpeakerId = -1;
                   field_304 = -1;
                   field_341 = false;
                   method_191(0, 0);
@@ -6513,7 +6489,7 @@ public class GameEngine extends GameCanvas implements Runnable {
    private static void updateGameplayState() {
       if (pauseMenuActive) {
          updatePauseMenuState();
-      } else if (!isKeyJustPressed(131072) && (field_347 >= 0 && (field_347 < 0 || field_348 == 4) || !isKeyJustPressed(262144))) {
+      } else if (!isKeyJustPressed(131072) && (activeDialogueId >= 0 && (activeDialogueId < 0 || dialogueState == 4) || !isKeyJustPressed(262144))) {
          if (method_328()) {
             method_329();
          } else {
@@ -6542,19 +6518,19 @@ public class GameEngine extends GameCanvas implements Runnable {
             } else if (field_341) {
                method_355();
             } else {
-               if (field_347 >= 0) {
-                  method_360();
+               if (activeDialogueId >= 0) {
+                  updateDialogueState();
                   if (field_390) {
                      return;
                   }
 
-                  if (field_347 >= 0) {
+                  if (activeDialogueId >= 0) {
                      return;
                   }
                }
 
-               if (field_365 || field_366) {
-                  method_370();
+               if (scriptChoiceMode3Active || scriptChoiceMode4Active) {
+                  updateScriptChoiceState();
                } else if (field_390) {
                   method_396();
                } else if (field_407) {
@@ -6591,11 +6567,11 @@ public class GameEngine extends GameCanvas implements Runnable {
    private static void restoreGameplayContext() {
       if (pauseMenuActive) {
          method_332();
-      } else if (field_347 >= 0) {
-         method_357();
+      } else if (activeDialogueId >= 0) {
+         restoreDialogueState();
       } else {
-         if (field_365 || field_366) {
-            method_369();
+         if (scriptChoiceMode3Active || scriptChoiceMode4Active) {
+            restoreScriptChoiceState();
          }
       }
    }
@@ -6616,24 +6592,24 @@ public class GameEngine extends GameCanvas implements Runnable {
 
          renderPauseMenuState();
       } else {
-         if (field_347 >= 0) {
-            field_228.setClip(0, 0, field_222, field_223 - field_358 - 20);
+         if (activeDialogueId >= 0) {
+            field_228.setClip(0, 0, field_222, field_223 - dialoguePanelHeight - 20);
          }
 
          if (field_390) {
             method_399();
          } else if (field_407) {
             method_407();
-         } else if ((field_365 || field_366) && field_372 == 0 || !field_365 && !field_366) {
+         } else if ((scriptChoiceMode3Active || scriptChoiceMode4Active) && scriptChoiceState == 0 || !scriptChoiceMode3Active && !scriptChoiceMode4Active) {
             method_106(field_228);
          }
 
-         if (field_347 >= 0) {
-            method_362();
+         if (activeDialogueId >= 0) {
+            renderDialogueState();
          }
 
-         if (field_365 || field_366) {
-            method_372();
+         if (scriptChoiceMode3Active || scriptChoiceMode4Active) {
+            renderScriptChoiceState();
          }
 
          method_330();
@@ -7159,7 +7135,7 @@ public class GameEngine extends GameCanvas implements Runnable {
    private static void method_341() {
       method_398();
       method_403();
-      field_363 = null;
+      dialoguePortraitImage = null;
       method_102();
       method_120();
       method_180();
@@ -7305,284 +7281,275 @@ public class GameEngine extends GameCanvas implements Runnable {
       }
    }
 
-   // $VF: renamed from: w (int, int) void
-   private static void method_356(int var0, int var1) {
-      field_347 = var1;
-      field_346 = var0;
-      method_322(var0);
-      field_350 = field_47[field_347];
-      field_349 = field_350;
-      field_351 = 0;
-      field_352 = 14;
-      field_358 = 48;
-      field_357 = field_223 - field_358;
-      field_354 = field_357 - 16;
-      field_354 += 3;
-      field_356 = 14 + field_358;
-      field_348 = 0;
-      field_353 = 4;
-      field_355 = field_222 - 4;
-      if (field_346 >= 0 && field_346 < field_344) {
+   private static void initializeDialogue(int speakerId, int dialogueId) {
+      activeDialogueId = dialogueId;
+      dialogSpeakerId = speakerId;
+      method_322(speakerId);
+      dialogueTextIndex = field_47[activeDialogueId];
+      dialoguePageStartIndex = dialogueTextIndex;
+      dialogueCursorX = 0;
+      dialogueCursorY = 14;
+      dialoguePanelHeight = 48;
+      dialoguePanelY = field_223 - dialoguePanelHeight;
+      dialogueTextOriginY = dialoguePanelY - 16;
+      dialogueTextOriginY += 3;
+      dialogueTextVerticalLimit = 14 + dialoguePanelHeight;
+      dialogueState = 0;
+      dialogueTextOriginX = 4;
+      dialogueTextWidth = field_222 - 4;
+      if (dialogSpeakerId >= 0 && dialogSpeakerId < field_344) {
          method_48(2, 0);
-         field_361 = method_67(field_345[field_346]);
+         dialogueSpeakerNameWidth = method_67(field_345[dialogSpeakerId]);
       }
 
-      if (field_346 >= 0 && field_346 < field_343.length) {
-         field_363 = method_90(field_343[field_346]);
+      if (dialogSpeakerId >= 0 && dialogSpeakerId < field_343.length) {
+         dialoguePortraitImage = method_90(field_343[dialogSpeakerId]);
       } else {
-         field_363 = null;
+         dialoguePortraitImage = null;
       }
 
-      if (field_363 != null) {
-         if (field_346 == field_342) {
-            field_359 = -field_363.getWidth();
-            field_360 = 0;
-         } else if (field_346 >= 0 && field_346 < field_343.length) {
-            field_359 = field_222;
-            field_360 = field_222 - field_363.getWidth();
+      if (dialoguePortraitImage != null) {
+         if (dialogSpeakerId == field_342) {
+            dialoguePortraitX = -dialoguePortraitImage.getWidth();
+            dialoguePortraitTargetX = 0;
+         } else if (dialogSpeakerId >= 0 && dialogSpeakerId < field_343.length) {
+            dialoguePortraitX = field_222;
+            dialoguePortraitTargetX = field_222 - dialoguePortraitImage.getWidth();
          }
       }
 
-      if (field_362 >= 0 && field_362 == field_346) {
-         field_359 = field_360;
+      if (previousDialogueSpeakerId >= 0 && previousDialogueSpeakerId == dialogSpeakerId) {
+         dialoguePortraitX = dialoguePortraitTargetX;
       }
    }
 
-   // $VF: renamed from: bu () void
-   private static void method_357() {
-      field_348 = 7;
+   private static void restoreDialogueState() {
+      dialogueState = 7;
    }
 
-   // $VF: renamed from: bv () void
-   private static void method_358() {
-      if (field_363 != null) {
-         int var0;
-         if ((var0 = field_360 - field_359 >> 1) == 0) {
-            field_359 = field_360;
+   private static void updateDialoguePortraitPosition() {
+      if (dialoguePortraitImage != null) {
+         int positionDelta;
+         if ((positionDelta = dialoguePortraitTargetX - dialoguePortraitX >> 1) == 0) {
+            dialoguePortraitX = dialoguePortraitTargetX;
             return;
          }
 
-         field_359 += var0;
+         dialoguePortraitX += positionDelta;
       }
    }
 
-   // $VF: renamed from: bw () void
-   private static void method_359() {
-      if (field_363 != null) {
-         field_228.drawImage(field_363, field_359, field_357 - 20, 36);
+   private static void renderDialoguePortrait() {
+      if (dialoguePortraitImage != null) {
+         field_228.drawImage(dialoguePortraitImage, dialoguePortraitX, dialoguePanelY - 20, 36);
       }
    }
 
-   // $VF: renamed from: bx () void
-   private static void method_360() {
-      method_358();
-      switch (field_348) {
+   private static void updateDialogueState() {
+      updateDialoguePortraitPosition();
+      switch (dialogueState) {
          case 0:
-            field_348 = 1;
+            dialogueState = 1;
             return;
          case 1:
             if (isKeyJustPressed(18)) {
-               field_348 = 6;
+               dialogueState = 6;
                return;
             }
 
-            if (field_45[field_350] == -1) {
-               if (field_349 != field_350) {
-                  field_351 += 5;
+            if (field_45[dialogueTextIndex] == -1) {
+               if (dialoguePageStartIndex != dialogueTextIndex) {
+                  dialogueCursorX += 5;
                }
 
-               while (field_45[field_350] == -1) {
-                  field_350++;
+               while (field_45[dialogueTextIndex] == -1) {
+                  dialogueTextIndex++;
                }
             }
 
-            if (field_45[field_350] == -2) {
-               field_348 = 5;
+            if (field_45[dialogueTextIndex] == -2) {
+               dialogueState = 5;
                return;
             }
 
-            int var0 = field_350;
+            int var0 = dialogueTextIndex;
 
             while (field_45[var0] != -1 && field_45[var0] != -2) {
                var0++;
             }
 
-            int var1 = method_65(field_350, var0);
-            if (field_351 + var1 > field_355) {
-               field_351 = 0;
-               field_352 += 16;
-               if (field_352 + 16 > field_356) {
-                  field_348 = 3;
+            int var1 = method_65(dialogueTextIndex, var0);
+            if (dialogueCursorX + var1 > dialogueTextWidth) {
+               dialogueCursorX = 0;
+               dialogueCursorY += 16;
+               if (dialogueCursorY + 16 > dialogueTextVerticalLimit) {
+                  dialogueState = 3;
                   return;
                }
             }
 
-            if (field_349 == field_350) {
-               field_348 = 2;
+            if (dialoguePageStartIndex == dialogueTextIndex) {
+               dialogueState = 2;
                return;
             }
 
-            if (method_365(field_45[field_350] & 255) && !method_364()) {
-               field_348 = 3;
+            if (isDialogueBreakCharacter(field_45[dialogueTextIndex] & 255) && !canReachDialogueBreakOnPage()) {
+               dialogueState = 3;
                return;
             }
 
-            field_348 = 2;
+            dialogueState = 2;
             return;
          case 2:
             if (isKeyJustPressed(18)) {
-               field_348 = 6;
+               dialogueState = 6;
                return;
             }
 
-            field_350++;
-            if (field_45[field_350] != -2 && field_45[field_350] != -1) {
+            dialogueTextIndex++;
+            if (field_45[dialogueTextIndex] != -2 && field_45[dialogueTextIndex] != -1) {
                break;
             }
 
-            if (method_365(field_45[field_350 - 1] & 255) && !method_364()) {
-               field_348 = 3;
+            if (isDialogueBreakCharacter(field_45[dialogueTextIndex - 1] & 255) && !canReachDialogueBreakOnPage()) {
+               dialogueState = 3;
                return;
             }
 
-            field_348 = 1;
+            dialogueState = 1;
             return;
          case 3:
-            field_348 = 4;
+            dialogueState = 4;
             return;
          case 4:
             if (isKeyJustPressed(262162)) {
-               field_349 = field_350;
-               field_351 = 0;
-               field_352 = 14;
-               field_348 = 0;
+               dialoguePageStartIndex = dialogueTextIndex;
+               dialogueCursorX = 0;
+               dialogueCursorY = 14;
+               dialogueState = 0;
                return;
             }
             break;
          case 5:
             if (isKeyJustPressed(18)) {
-               field_363 = null;
-               method_323(field_346);
-               field_362 = field_346;
-               field_347 = -1;
+               dialoguePortraitImage = null;
+               method_323(dialogSpeakerId);
+               previousDialogueSpeakerId = dialogSpeakerId;
+               activeDialogueId = -1;
             }
       }
    }
 
-   // $VF: renamed from: by () void
-   private static void method_361() {
-      field_350 = field_349;
-      field_351 = 0;
-      field_352 = 14;
+   private static void renderRemainingDialoguePage() {
+      dialogueTextIndex = dialoguePageStartIndex;
+      dialogueCursorX = 0;
+      dialogueCursorY = 14;
 
       while (true) {
-         while (field_45[field_350] != -1) {
-            if (field_45[field_350] == -2) {
-               field_348 = 5;
+         while (field_45[dialogueTextIndex] != -1) {
+            if (field_45[dialogueTextIndex] == -2) {
+               dialogueState = 5;
                return;
             }
 
-            int var0 = field_350;
+            int var0 = dialogueTextIndex;
 
             while (field_45[var0] != -1 && field_45[var0] != -2) {
                var0++;
             }
 
-            int var1 = method_65(field_350, var0);
-            if (field_351 + var1 > field_355) {
-               field_351 = 0;
-               field_352 += 16;
-               if (field_352 + 16 > field_356) {
-                  field_348 = 3;
+            int var1 = method_65(dialogueTextIndex, var0);
+            if (dialogueCursorX + var1 > dialogueTextWidth) {
+               dialogueCursorX = 0;
+               dialogueCursorY += 16;
+               if (dialogueCursorY + 16 > dialogueTextVerticalLimit) {
+                  dialogueState = 3;
                   return;
                }
             }
 
-            if (field_350 != field_349 && method_365(field_45[field_350] & 255) && !method_364()) {
-               field_348 = 3;
+            if (dialogueTextIndex != dialoguePageStartIndex && isDialogueBreakCharacter(field_45[dialogueTextIndex] & 255) && !canReachDialogueBreakOnPage()) {
+               dialogueState = 3;
                return;
             }
 
-            while (field_45[field_350] != -2 && field_45[field_350] != -1) {
-               field_351 = field_351 + method_49(field_45[field_350] & 255, field_353 + field_351, field_354 + field_352);
-               field_351++;
-               field_350++;
+            while (field_45[dialogueTextIndex] != -2 && field_45[dialogueTextIndex] != -1) {
+               dialogueCursorX = dialogueCursorX + method_49(field_45[dialogueTextIndex] & 255, dialogueTextOriginX + dialogueCursorX, dialogueTextOriginY + dialogueCursorY);
+               dialogueCursorX++;
+               dialogueTextIndex++;
             }
 
-            if (method_365(field_45[field_350 - 1] & 255) && !method_364()) {
-               field_348 = 3;
+            if (isDialogueBreakCharacter(field_45[dialogueTextIndex - 1] & 255) && !canReachDialogueBreakOnPage()) {
+               dialogueState = 3;
                return;
             }
          }
 
-         if (field_349 != field_350) {
-            field_351 += 5;
+         if (dialoguePageStartIndex != dialogueTextIndex) {
+            dialogueCursorX += 5;
          }
 
-         while (field_45[field_350] == -1) {
-            field_350++;
+         while (field_45[dialogueTextIndex] == -1) {
+            dialogueTextIndex++;
          }
       }
    }
 
-   // $VF: renamed from: bz () void
-   private static void method_362() {
+   private static void renderDialogueState() {
       label18: {
          field_228.setClip(0, 0, field_222, field_223);
          method_48(2, 0);
-         switch (field_348) {
+         switch (dialogueState) {
             case 0:
                field_228.setColor(2442057);
-               method_272(field_357 - 20);
-               field_228.fillRect(0, field_357, field_222, field_358);
+               method_272(dialoguePanelY - 20);
+               field_228.fillRect(0, dialoguePanelY, field_222, dialoguePanelHeight);
             case 1:
             case 4:
             case 5:
             default:
                break label18;
             case 2:
-               field_351 = field_351 + method_49(field_45[field_350] & 255, field_353 + field_351, field_354 + field_352);
-               field_351++;
+               dialogueCursorX = dialogueCursorX + method_49(field_45[dialogueTextIndex] & 255, dialogueTextOriginX + dialogueCursorX, dialogueTextOriginY + dialogueCursorY);
+               dialogueCursorX++;
                break label18;
             case 3:
                break;
             case 6:
-               method_361();
-               if (field_348 != 3) {
+               renderRemainingDialoguePage();
+               if (dialogueState != 3) {
                   break label18;
                }
                break;
             case 7:
                field_228.setColor(2442057);
-               method_272(field_357 - 20);
-               field_228.fillRect(0, field_357, field_222, field_358);
-               method_361();
-               if (field_348 != 3) {
+               method_272(dialoguePanelY - 20);
+               field_228.fillRect(0, dialoguePanelY, field_222, dialoguePanelHeight);
+               renderRemainingDialoguePage();
+               if (dialogueState != 3) {
                   break label18;
                }
          }
 
-         method_254(field_353 + field_355 - 11, field_223 - 6);
+         method_254(dialogueTextOriginX + dialogueTextWidth - 11, field_223 - 6);
       }
 
-      method_359();
-      method_363();
+      renderDialoguePortrait();
+      renderDialogueSpeakerName();
    }
 
-   // $VF: renamed from: bA () void
-   private static void method_363() {
-      if (field_346 >= 0 && field_346 < field_344) {
-         int var0 = field_357 - 20 + 5 - 9;
-         method_252(field_222 >> 1, var0, field_361 + field_289, false);
-         method_54(field_222 - field_361 >> 1, var0 - field_288, field_345[field_346]);
+   private static void renderDialogueSpeakerName() {
+      if (dialogSpeakerId >= 0 && dialogSpeakerId < field_344) {
+         int var0 = dialoguePanelY - 20 + 5 - 9;
+         method_252(field_222 >> 1, var0, dialogueSpeakerNameWidth + field_289, false);
+         method_54(field_222 - dialogueSpeakerNameWidth >> 1, var0 - field_288, field_345[dialogSpeakerId]);
       }
    }
 
-   // $VF: renamed from: k () boolean
-   private static boolean method_364() {
-      int var0 = field_350;
-      int var1 = field_351;
-      int var2 = field_352;
+   private static boolean canReachDialogueBreakOnPage() {
+      int var0 = dialogueTextIndex;
+      int var1 = dialogueCursorX;
+      int var2 = dialogueCursorY;
 
       while (true) {
          while (field_45[var0] != -1) {
@@ -7597,15 +7564,15 @@ public class GameEngine extends GameCanvas implements Runnable {
             }
 
             int var4 = method_65(var0, var3);
-            if (var1 + var4 > field_355) {
+            if (var1 + var4 > dialogueTextWidth) {
                var1 = 0;
                var2 += 16;
-               if (var2 + 16 > field_356) {
+               if (var2 + 16 > dialogueTextVerticalLimit) {
                   return false;
                }
             }
 
-            if (method_365(field_45[var3 - 1] & 255)) {
+            if (isDialogueBreakCharacter(field_45[var3 - 1] & 255)) {
                return true;
             }
 
@@ -7621,10 +7588,9 @@ public class GameEngine extends GameCanvas implements Runnable {
       }
    }
 
-   // $VF: renamed from: j (int) boolean
-   private static boolean method_365(int var0) {
-      for (int var1 = 0; var1 < field_364.length; var1++) {
-         if (field_364[var1] == var0) {
+   private static boolean isDialogueBreakCharacter(int var0) {
+      for (int var1 = 0; var1 < dialogueBreakCharacterIds.length; var1++) {
+         if (dialogueBreakCharacterIds[var1] == var0) {
             return true;
          }
       }
@@ -7632,30 +7598,27 @@ public class GameEngine extends GameCanvas implements Runnable {
       return false;
    }
 
-   // $VF: renamed from: bB () void
-   private static void method_366() {
+   private static void openScriptChoiceMode4() {
       if (field_194 != 0) {
-         field_366 = true;
-         method_368();
+         scriptChoiceMode4Active = true;
+         initializeScriptChoiceMenu();
       }
    }
 
-   // $VF: renamed from: bC () void
-   private static void method_367() {
+   private static void openScriptChoiceMode3() {
       if (field_194 != 0) {
-         field_365 = true;
-         method_368();
+         scriptChoiceMode3Active = true;
+         initializeScriptChoiceMenu();
       }
    }
 
-   // $VF: renamed from: bD () void
-   private static void method_368() {
-      field_367 = 0;
-      field_374 = 0;
-      field_368 = 13;
-      field_369 = field_222 - field_368;
-      field_371 = 0;
-      field_373 = 0;
+   private static void initializeScriptChoiceMenu() {
+      selectedChoiceIndex = 0;
+      firstVisibleChoiceIndex = 0;
+      choiceTextOriginX = 13;
+      choiceTextWidth = field_222 - choiceTextOriginX;
+      choicePanelHeight = 0;
+      visibleChoiceCount = 0;
 
       for (int var0 = 0; var0 < field_194; var0++) {
          int var1 = 0;
@@ -7664,7 +7627,7 @@ public class GameEngine extends GameCanvas implements Runnable {
             int var3 = 0;
 
             for (int var4 = 0; var4 <= var0; var4++) {
-               int var5 = method_61(field_369, field_195[var2 + var4], field_195[var2 + var4] + 1, 0) * 16 + field_288;
+               int var5 = method_61(choiceTextWidth, field_195[var2 + var4], field_195[var2 + var4] + 1, 0) * 16 + field_288;
                var3 += var5;
             }
 
@@ -7672,55 +7635,53 @@ public class GameEngine extends GameCanvas implements Runnable {
          }
 
          if (field_223 < var1 + 40) {
-            if (field_373 == 0) {
-               field_373 = 1;
-               field_371 = var1;
+            if (visibleChoiceCount == 0) {
+               visibleChoiceCount = 1;
+               choicePanelHeight = var1;
             }
             break;
          }
 
-         field_371 = var1;
-         field_373++;
+         choicePanelHeight = var1;
+         visibleChoiceCount++;
       }
 
-      field_370 = field_223 - field_371 >> 1;
-      field_372 = 0;
+      choicePanelY = field_223 - choicePanelHeight >> 1;
+      scriptChoiceState = 0;
    }
 
-   // $VF: renamed from: bE () void
-   private static void method_369() {
-      field_372 = 0;
+   private static void restoreScriptChoiceState() {
+      scriptChoiceState = 0;
    }
 
-   // $VF: renamed from: bF () void
-   private static void method_370() {
-      switch (field_372) {
+   private static void updateScriptChoiceState() {
+      switch (scriptChoiceState) {
          case 0:
-            field_372 = 1;
+            scriptChoiceState = 1;
             return;
          case 1:
-            field_372 = 2;
+            scriptChoiceState = 2;
             return;
          case 2:
             if (isKeyJustPressed(1)) {
-               if (field_367 > 0) {
-                  field_367--;
-                  if (field_367 < field_374) {
-                     field_374 = field_367;
+               if (selectedChoiceIndex > 0) {
+                  selectedChoiceIndex--;
+                  if (selectedChoiceIndex < firstVisibleChoiceIndex) {
+                     firstVisibleChoiceIndex = selectedChoiceIndex;
                   }
 
-                  field_372 = 1;
+                  scriptChoiceState = 1;
                   return;
                }
                break;
             } else if (isKeyJustPressed(2)) {
-               if (field_367 < field_194 - 1) {
-                  field_367++;
-                  if (field_367 - field_374 + 1 > field_373) {
-                     field_374++;
+               if (selectedChoiceIndex < field_194 - 1) {
+                  selectedChoiceIndex++;
+                  if (selectedChoiceIndex - firstVisibleChoiceIndex + 1 > visibleChoiceCount) {
+                     firstVisibleChoiceIndex++;
                   }
 
-                  field_372 = 1;
+                  scriptChoiceState = 1;
                   return;
                }
                break;
@@ -7728,41 +7689,38 @@ public class GameEngine extends GameCanvas implements Runnable {
                break;
             }
          case 3:
-            method_371(field_367);
+            confirmScriptChoice(selectedChoiceIndex);
       }
    }
 
-   // $VF: renamed from: ab (int) void
-   private static void method_371(int var0) {
-      if (field_365) {
-         field_365 = false;
-         method_205(var0);
+   private static void confirmScriptChoice(int choiceIndex) {
+      if (scriptChoiceMode3Active) {
+         scriptChoiceMode3Active = false;
+         method_205(choiceIndex);
       } else {
-         field_366 = false;
-         method_206(var0);
+         scriptChoiceMode4Active = false;
+         method_206(choiceIndex);
       }
    }
 
-   // $VF: renamed from: bG () void
-   private static void method_372() {
+   private static void renderScriptChoiceState() {
       field_228.setClip(0, 0, field_222, field_223);
       method_48(2, 0);
-      switch (field_372) {
+      switch (scriptChoiceState) {
          case 0:
             field_228.setColor(2442057);
-            method_272(field_370 - 20);
-            method_273(field_370 + field_371);
-            field_228.fillRect(0, field_370, field_222, field_371);
+            method_272(choicePanelY - 20);
+            method_273(choicePanelY + choicePanelHeight);
+            field_228.fillRect(0, choicePanelY, field_222, choicePanelHeight);
             return;
          case 1:
          case 3:
-            method_374();
+            renderScriptChoiceOptions();
          case 2:
       }
    }
 
-   // $VF: renamed from: x (int, int) void
-   private static void method_373(int var0, int var1) {
+   private static void renderChoiceSelectionMarker(int var0, int var1) {
       var0 -= 3;
       var1 -= 3;
       field_228.setClip(var0, var1, 7, 7);
@@ -7770,34 +7728,33 @@ public class GameEngine extends GameCanvas implements Runnable {
       field_228.setClip(0, 0, field_222, field_223);
    }
 
-   // $VF: renamed from: bH () void
-   private static void method_374() {
+   private static void renderScriptChoiceOptions() {
       field_228.setColor(2442057);
-      field_228.fillRect(0, field_370, field_222, field_371);
-      int var0 = field_370;
+      field_228.fillRect(0, choicePanelY, field_222, choicePanelHeight);
+      int var0 = choicePanelY;
 
-      for (int var1 = field_374; var1 < field_374 + field_373; var1++) {
-         if (field_367 == var1) {
+      for (int var1 = firstVisibleChoiceIndex; var1 < firstVisibleChoiceIndex + visibleChoiceCount; var1++) {
+         if (selectedChoiceIndex == var1) {
             method_48(2, 1);
-            method_373(6, var0 + field_288);
+            renderChoiceSelectionMarker(6, var0 + field_288);
          } else {
             method_48(2, 0);
          }
 
-         int var2 = method_62(field_368, var0, field_369, 1000, field_195[var1], field_195[var1] + 1, 0, 4);
+         int var2 = method_62(choiceTextOriginX, var0, choiceTextWidth, 1000, field_195[var1], field_195[var1] + 1, 0, 4);
          var0 += var2 * 16 + field_288;
       }
 
-      if (field_374 > 0) {
-         method_253(field_224, field_370 - 10);
+      if (firstVisibleChoiceIndex > 0) {
+         method_253(field_224, choicePanelY - 10);
       } else {
-         method_272(field_370 - 20);
+         method_272(choicePanelY - 20);
       }
 
-      if (field_374 + field_373 < field_194) {
-         method_254(field_224, field_370 + field_371 + 10);
+      if (firstVisibleChoiceIndex + visibleChoiceCount < field_194) {
+         method_254(field_224, choicePanelY + choicePanelHeight + 10);
       } else {
-         method_273(field_370 + field_371);
+         method_273(choicePanelY + choicePanelHeight);
       }
    }
 
@@ -8260,7 +8217,7 @@ public class GameEngine extends GameCanvas implements Runnable {
       if (field_398 == 0) {
          if (!method_328()) {
             if (field_399 >= 0) {
-               method_356(0, field_399);
+               initializeDialogue(0, field_399);
             }
 
             field_398 = 2;
@@ -8279,7 +8236,7 @@ public class GameEngine extends GameCanvas implements Runnable {
          field_398 = 1;
       } else if (field_391 == field_192 - 1) {
          if (field_400 >= 0) {
-            method_356(0, field_400);
+            initializeDialogue(0, field_400);
          }
 
          field_398 = 3;
@@ -8312,7 +8269,7 @@ public class GameEngine extends GameCanvas implements Runnable {
          field_406++;
          playAudio(4, false);
          if (field_401 >= 0) {
-            method_356(0, field_401);
+            initializeDialogue(0, field_401);
          }
       }
    }
@@ -8367,7 +8324,7 @@ public class GameEngine extends GameCanvas implements Runnable {
          method_400(var13, var14, var10 + var12 * (var17 + 2), var11);
       }
 
-      if (field_398 == 2 && field_347 < 0) {
+      if (field_398 == 2 && activeDialogueId < 0) {
          field_228.translate(var4 + 64, var7 + 62);
          int var21 = field_403[field_397];
          method_400(0, 0, 0, -32 + var21);
@@ -8491,7 +8448,7 @@ public class GameEngine extends GameCanvas implements Runnable {
       if (field_418 == 0) {
          if (!method_328()) {
             if (field_424 >= 0) {
-               method_356(0, field_424);
+               initializeDialogue(0, field_424);
             }
 
             field_418 = 1;
@@ -8524,7 +8481,7 @@ public class GameEngine extends GameCanvas implements Runnable {
 
          if (field_426 == var3 && field_427 == var4) {
             if (field_425 >= 0) {
-               method_356(0, field_425);
+               initializeDialogue(0, field_425);
             }
 
             field_418 = 2;
