@@ -556,8 +556,7 @@ public class GameEngine extends GameCanvas implements Runnable {
    private static Object[] field_242;
    // $VF: renamed from: p boolean
    private static boolean field_243;
-   // $VF: renamed from: be int
-   private static int field_244;
+   private static int transitionSlideSpeed;
    // $VF: renamed from: bf int
    private static int field_245;
    // $VF: renamed from: b java.lang.Object[]
@@ -5107,7 +5106,7 @@ public class GameEngine extends GameCanvas implements Runnable {
          gameStateBeforeSuspension = 1;
          handleAudioVisibilityChange(true);
          if (currentGameState == 2) {
-            method_307();
+            restoreGameplayContext();
          }
       }
    }
@@ -5119,7 +5118,7 @@ public class GameEngine extends GameCanvas implements Runnable {
                initializeGameEngine();
                return;
             case 2:
-               method_306();
+               updateGameplayState();
                return;
             case 3:
                updateSplashScreens();
@@ -5131,10 +5130,10 @@ public class GameEngine extends GameCanvas implements Runnable {
                updateMainMenuState();
                return;
             case 6:
-               method_298();
+               updateMainMenuInfoDialog();
                return;
             case 7:
-               method_241();
+               updateLoadingTransition();
                return;
             case 8:
                startLoadingThread();
@@ -5150,7 +5149,7 @@ public class GameEngine extends GameCanvas implements Runnable {
       field_228 = graphics;
       switch (currentGameState) {
          case 2:
-            method_308();
+            renderGameplayState();
             break;
          case 3:
             renderSplashScreen();
@@ -5162,10 +5161,10 @@ public class GameEngine extends GameCanvas implements Runnable {
             renderMainMenuState();
             break;
          case 6:
-            method_299();
+            renderMainMenuInfoDialog();
             break;
          case 7:
-            method_242();
+            renderIntroBackground();
             break;
          case 8:
             renderLoadingScreen();
@@ -5360,7 +5359,7 @@ public class GameEngine extends GameCanvas implements Runnable {
       if (introState == 2) {
          method_270();
       } else {
-         method_242();
+         renderIntroBackground();
       }
 
       if (introState == 4) {
@@ -5368,9 +5367,8 @@ public class GameEngine extends GameCanvas implements Runnable {
       }
    }
 
-   // $VF: renamed from: ah () void
-   private static void method_240() {
-      field_244 = 0;
+   private static void initializeLoadingTransition() {
+      transitionSlideSpeed = 0;
 
       for (int var0 = 0; var0 < field_245; var0++) {
          field_252[var0] = field_222 + (field_222 >> 1);
@@ -5379,27 +5377,25 @@ public class GameEngine extends GameCanvas implements Runnable {
       currentGameState = 7;
    }
 
-   // $VF: renamed from: ai () void
-   private static void method_241() {
+   private static void updateLoadingTransition() {
       method_249();
-      boolean var0 = true;
+      boolean allItemsAtTarget = true;
 
-      for (int var1 = 0; var1 < field_245; var1++) {
-         var0 = var0 && field_247[var1] == field_252[var1];
+      for (int itemIndex = 0; itemIndex < field_245; itemIndex++) {
+         allItemsAtTarget = allItemsAtTarget && field_247[itemIndex] == field_252[itemIndex];
       }
 
       if (field_238 + (field_235.getWidth() >> 1) >= 0) {
-         field_244++;
-         field_238 = field_238 - field_244;
+         transitionSlideSpeed++;
+         field_238 = field_238 - transitionSlideSpeed;
       } else {
-         if (var0) {
+         if (allItemsAtTarget) {
             prepareLoading(0);
          }
       }
    }
 
-   // $VF: renamed from: aj () void
-   private static void method_242() {
+   private static void renderIntroBackground() {
       field_228.setColor(65793);
       field_228.fillRect(0, 0, field_222, field_223);
       field_228.drawImage(field_235, field_238, field_240, 17);
@@ -5980,7 +5976,7 @@ public class GameEngine extends GameCanvas implements Runnable {
             int restartResponse;
             if ((restartResponse = method_269()) == 0) {
                field_71[4] = 0;
-               method_240();
+               initializeLoadingTransition();
                return;
             }
 
@@ -6198,12 +6194,12 @@ public class GameEngine extends GameCanvas implements Runnable {
                method_263();
                method_284(0);
             } else {
-               method_240();
+               initializeLoadingTransition();
             }
             break;
          case 1:
             method_264();
-            method_240();
+            initializeLoadingTransition();
             break;
          case 2:
             method_264();
@@ -6215,11 +6211,11 @@ public class GameEngine extends GameCanvas implements Runnable {
             break;
          case 4:
             method_263();
-            method_297(30, 48);
+            initializeMainMenuInfoDialog(30, 48);
             break;
          case 5:
             method_263();
-            method_297(48, 55);
+            initializeMainMenuInfoDialog(48, 55);
             break;
          case 6:
             method_263();
@@ -6336,28 +6332,25 @@ public class GameEngine extends GameCanvas implements Runnable {
       }
    }
 
-   // $VF: renamed from: q (int, int) void
-   private static void method_297(int var0, int var1) {
+   private static void initializeMainMenuInfoDialog(int startTextId, int endTextId) {
       method_243();
-      method_265(var0, var1);
-      int var2 = field_236.getHeight();
-      method_267(0, var2 + 20, field_223 - var2 - 40, 4);
+      method_265(startTextId, endTextId);
+      int imageHeight = field_236.getHeight();
+      method_267(0, imageHeight + 20, field_223 - imageHeight - 40, 4);
       currentGameState = 6;
    }
 
-   // $VF: renamed from: aJ () void
-   private static void method_298() {
+   private static void updateMainMenuInfoDialog() {
       if (method_269() >= 0) {
-         int var1 = method_264();
+         int previousMenuIndex = method_264();
          method_285();
-         field_261 = var1;
+         field_261 = previousMenuIndex;
          method_259();
          currentGameState = 5;
       }
    }
 
-   // $VF: renamed from: aK () void
-   private static void method_299() {
+   private static void renderMainMenuInfoDialog() {
       method_270();
    }
 
@@ -6517,8 +6510,7 @@ public class GameEngine extends GameCanvas implements Runnable {
       }
    }
 
-   // $VF: renamed from: aQ () void
-   private static void method_306() {
+   private static void updateGameplayState() {
       if (pauseMenuActive) {
          updatePauseMenuState();
       } else if (!isKeyJustPressed(131072) && (field_347 >= 0 && (field_347 < 0 || field_348 == 4) || !isKeyJustPressed(262144))) {
@@ -6596,8 +6588,7 @@ public class GameEngine extends GameCanvas implements Runnable {
       }
    }
 
-   // $VF: renamed from: aR () void
-   private static void method_307() {
+   private static void restoreGameplayContext() {
       if (pauseMenuActive) {
          method_332();
       } else if (field_347 >= 0) {
@@ -6609,8 +6600,7 @@ public class GameEngine extends GameCanvas implements Runnable {
       }
    }
 
-   // $VF: renamed from: aS () void
-   private static void method_308() {
+   private static void renderGameplayState() {
       if (pauseMenuActive) {
          if (pauseMenuState != 4 && pauseMenuState != 2) {
             if (field_390) {
