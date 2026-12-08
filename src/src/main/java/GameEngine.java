@@ -5370,8 +5370,8 @@ public class GameEngine extends GameCanvas implements Runnable {
    private static void initializeLoadingTransition() {
       transitionSlideSpeed = 0;
 
-      for (int var0 = 0; var0 < field_245; var0++) {
-         field_252[var0] = field_222 + (field_222 >> 1);
+      for (int itemIndex = 0; itemIndex < field_245; itemIndex++) {
+         field_252[itemIndex] = field_222 + (field_222 >> 1);
       }
 
       currentGameState = 7;
