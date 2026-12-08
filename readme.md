@@ -57,7 +57,7 @@ During initial source recovery, a rendering freeze was traced to decompiled loop
 
 ## :mag: Current Phase: Semantic Deobfuscation
 
-Decompilation recovered executable Java source, but many identifiers remain obfuscated, such as `field_71`, `method_306`, and local variables such as `var0`. Compilable code is not necessarily understandable code.
+Decompilation recovered executable Java source, but many identifiers remain obfuscated, such as `field_71`, `method_370`, and local variables such as `var0`. Compilable code is not necessarily understandable code.
 
 The current task is to reconstruct the meaning of these identifiers from their declarations, assignments, call sites, control flow, resource usage, and observable behavior. Names are written in English and are descriptive of the responsibilities supported by the evidence.
 
@@ -119,9 +119,9 @@ The volume constants and shared save-data/state identifiers remain candidates fo
 
 See [audioSystemGame.md](Docs/originalDevDoc/audioSystemGame.md) for the detailed investigation.
 
-### Completed milestone: state machine deobfuscation (rounds 1–3)
+### Completed milestone: main state machine core deobfuscation (rounds 1–4)
 
-The original engine uses integer-based state dispatch, with separate update and render methods and nested state machines. The first three investigation rounds have completed the agreed inventory of 40 identifiers: 9 fields, 22 methods and 9 parameters/local variables. This milestone does not include every gameplay substate or transition helper.
+The original engine uses integer-based state dispatch, with separate update and render methods and nested state machines. The four investigation rounds have completed the agreed inventory of 57 identifiers: 10 fields, 31 methods and 16 parameters/local variables. All direct update and render handlers of the ten main states now have semantic names. This milestone does not include every gameplay substate or transition helper.
 
 | Original identifier | Current semantic identifier |
 | :--- | :--- |
@@ -157,9 +157,28 @@ flowchart TD
 
 The diagram is a simplified map of the recovered transitions. The pause menu is not main state 1: it is a nested mode inside gameplay (state 2). The intro, main menu and pause menu each maintain their own state variables. The loading process uses a separate thread; completion currently means that the thread is no longer alive, not that successful loading has been explicitly verified.
 
-The numeric IDs, original switches and intentional fall-through behavior are preserved. Remaining work includes transition helpers, information dialogs, gameplay modes, minigames and state constants. No enum or new state-machine framework has been introduced.
+The numeric IDs, original switches and intentional fall-through behavior are preserved. Remaining work includes lower-level transition helpers, internal gameplay modes, minigames and state constants. No enum or new state-machine framework has been introduced.
 
-The reference source snapshot `java(20261128-035013).zip` was compiled with JDK 21 using both `--release 17` and `--release 21` (15 Java files; unchecked-operation warnings only). Runtime regression tests were not performed for this documentation update.
+The reference source snapshot `java(20261208-202433).zip` was compiled with JDK 21 using both `--release 17` and `--release 21` (15 Java files; unchecked-operation warnings only). Runtime regression tests were not performed for this documentation update.
+
+#### Main state dispatch
+
+| ID | State | Update | Render |
+|---:|---|---|---|
+| 0 | Initialization | `initializeGameEngine` | `—` |
+| 1 | Suspension | `—` | `—` |
+| 2 | Gameplay | `updateGameplayState` | `renderGameplayState` |
+| 3 | Splash | `updateSplashScreens` | `renderSplashScreen` |
+| 4 | Intro | `updateIntroState` | `renderIntroState` |
+| 5 | Main menu | `updateMainMenuState` | `renderMainMenuState` |
+| 6 | Information dialog | `updateMainMenuInfoDialog` | `renderMainMenuInfoDialog` |
+| 7 | Loading transition | `updateLoadingTransition` | `renderIntroBackground` |
+| 8 | Start loading | `startLoadingThread` | `renderLoadingScreen` |
+| 9 | Wait for loading | `updateLoadingState` | `renderLoadingScreen` |
+
+Round 4 also names `initializeLoadingTransition`, `transitionSlideSpeed`, `initializeMainMenuInfoDialog`, `restoreGameplayContext` and seven local identifiers. The state 7 renderer is shared with the intro. State 6 restores the previous menu selection on dismissal. The gameplay dispatcher still delegates to unidentified internal modes.
+
+The audio and state-machine inventories total 134 entries (77 + 57). This is not a global completion percentage. The ten semantic state constants are proposed, not implemented.
 
 See [stateMachineGame.md](Docs/originalDevDoc/stateMachineGame.md) for the detailed Spanish investigation, identifier inventory, transitions and limitations.
 
@@ -368,8 +387,10 @@ Initial desktop runtime tests have rendered the original hospital, characters, a
 - [x] Deobfuscate the main state dispatcher and suspension/resume state.
 - [x] Deobfuscate the loading thread coordination and intro state machine.
 - [x] Deobfuscate the main and pause menu state machines and inventoried local variables.
-- [x] Document the first three state-machine investigation rounds.
-- [ ] Investigate remaining transition helpers, state 6, gameplay and minigame substates.
+- [x] Document all four state-machine investigation rounds.
+- [x] Deobfuscate loading transition, information dialog and gameplay dispatch handlers.
+- [x] Complete naming of all direct main-state update and render handlers.
+- [ ] Investigate remaining transition helpers, gameplay and minigame substates.
 - [ ] Extract confirmed state constants without changing their numeric values.
 - [ ] Complete investigation of the game loop and lifecycle.
 - [ ] Investigate menu construction and navigation.
@@ -379,7 +400,7 @@ Initial desktop runtime tests have rendered the original hospital, characters, a
 - [ ] Investigate minigames and remaining gameplay systems.
 - [ ] Rename local variables and parameters as their meaning becomes clear.
 
-Progress is tracked by investigated identifiers and subsystems rather than by an unverified percentage of project completion. The audio naming inventory and the first three state-machine rounds are complete (77 and 40 inventoried identifiers respectively); shared dependencies, additional substates and numeric constants remain outside those milestones. Completing a rename batch does not imply that all behavior of the subsystem is fully understood or tested.
+Progress is tracked by investigated identifiers and subsystems rather than by an unverified percentage of project completion. The audio naming inventory and the four state-machine rounds are complete (77 and 57 inventoried identifiers respectively); shared dependencies, additional substates and numeric constants remain outside those milestones. Completing a rename batch does not imply that all behavior of the subsystem is fully understood or tested.
 
 ### Phase 3 — Compatibility, regression testing, and future improvements
 
